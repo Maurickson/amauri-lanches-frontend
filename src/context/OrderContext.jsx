@@ -53,11 +53,37 @@ export function OrderProvider({ children }) {
     fetchOrders();
 
     // Polling básico para a cozinha sempre atualizar os pedidos (a cada 5 segundos)
+    // E também atualiza os produtos para o cliente ver em tempo real se algo esgotar
     const interval = setInterval(() => {
       fetchOrders();
+      fetchProducts();
     }, 5000);
     return () => clearInterval(interval);
   }, [fetchProducts, fetchPrices, fetchOrders]);
+
+  const updateOrderStatus = async (id, newStatus) => {
+    try {
+      const res = await fetch(`${API_BASE}/pedidos/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      if (res.ok) {
+        // Atualiza a lista local na hora para feedback imediato na tela (Optimistic Update)
+        if (newStatus === "FINALIZADO" || newStatus === "ENTREGUE") {
+          setKitchenOrders(prev => prev.filter(order => order.id !== id.toString() && order.id !== id));
+        } else {
+          setKitchenOrders(prev => prev.map(order => 
+            (order.id === id.toString() || order.id === id) ? { ...order, status: newStatus } : order
+          ));
+        }
+        return true;
+      }
+    } catch (e) {
+      console.error("Erro ao atualizar status do pedido", e);
+      return false;
+    }
+  };
 
   // --- ADMIN ACTIONS ---
   const toggleProductActive = async (id) => {
@@ -79,6 +105,46 @@ export function OrderProvider({ children }) {
       });
       setPrices({ P: parseFloat(newPrices.P), G: parseFloat(newPrices.G) });
     } catch (e) { console.error("Erro ao salvar preços", e); }
+  };
+
+  const createProduct = async (produto) => {
+    try {
+      const res = await fetch(`${API_BASE}/produtos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(produto)
+      });
+      if (res.ok) {
+        const newProduct = await res.json();
+        setProducts([...products, newProduct]);
+        return true;
+      }
+    } catch (e) { console.error("Erro ao criar produto", e); return false; }
+  };
+
+  const updateProduct = async (id, produto) => {
+    try {
+      const res = await fetch(`${API_BASE}/produtos/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(produto)
+      });
+      if (res.ok) {
+        const updatedProduct = await res.json();
+        setProducts(products.map(p => p.id === id ? updatedProduct : p));
+        return true;
+      }
+    } catch (e) { console.error("Erro ao atualizar produto", e); return false; }
+  };
+
+  const deleteProduct = async (id) => {
+    try {
+      const res = await fetch(`${API_BASE}/produtos/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setProducts(products.filter(p => p.id !== id));
+        return true;
+      }
+    } catch (e) { console.error("Erro ao deletar produto", e); return false; }
   };
 
   // --- CLIENT ACTIONS ---
@@ -104,6 +170,21 @@ export function OrderProvider({ children }) {
   };
 
   const placeOrder = async (customerData) => {
+    // Validação de segurança: Verifica se algum item do carrinho ficou inativo
+    const itensInativos = cart.filter(cartItem => {
+      const produtoAtualizado = products.find(p => p.id === cartItem.id);
+      return !produtoAtualizado || !produtoAtualizado.ativo;
+    });
+
+    if (itensInativos.length > 0) {
+      // Remove os itens inativos do carrinho automaticamente
+      setCart(cart.filter(cartItem => {
+        const produtoAtualizado = products.find(p => p.id === cartItem.id);
+        return produtoAtualizado && produtoAtualizado.ativo;
+      }));
+      throw new Error("ESTOQUE_ESGOTADO");
+    }
+
     // Monta o objeto para a API
     const orderData = {
       nomeCliente: customerData.nome,
@@ -148,11 +229,15 @@ export function OrderProvider({ children }) {
       setSelectedSize,
       toggleProductActive,
       updatePrices,
+      createProduct,
+      updateProduct,
+      deleteProduct,
       addToCart,
       removeFromCart,
       isProductInCart,
       getCartTotal,
       placeOrder,
+      updateOrderStatus,
       clearCart
     }}>
       {children}

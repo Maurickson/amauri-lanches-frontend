@@ -1,13 +1,19 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
 import { ProductCard } from '../components/ProductCard';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
-import { Settings, Save } from 'lucide-react';
+import { Settings, Save, Plus, X, ChefHat } from 'lucide-react';
 
 export function AdminMenu() {
-  const { products, toggleProductActive, prices, updatePrices } = useOrder();
+  const navigate = useNavigate();
+  const { products, toggleProductActive, prices, updatePrices, createProduct, updateProduct, deleteProduct } = useOrder();
   const [localPrices, setLocalPrices] = React.useState(prices);
+  
+  const [editingProduct, setEditingProduct] = React.useState(null);
+  const [formData, setFormData] = React.useState({ nome: '', categoria: '' });
+  const [isFormVisible, setIsFormVisible] = React.useState(false);
 
   const handlePriceChange = (size, value) => {
     setLocalPrices({ ...localPrices, [size]: value });
@@ -18,6 +24,46 @@ export function AdminMenu() {
     alert('Preços atualizados com sucesso!');
   };
 
+  const handleEditClick = (product) => {
+    setEditingProduct(product);
+    setFormData({ nome: product.nome, categoria: product.categoria });
+    setIsFormVisible(true);
+  };
+
+  const handleDeleteClick = async (id) => {
+    if (window.confirm("Deseja realmente remover este produto? (Ele sairá da vitrine)")) {
+      const success = await deleteProduct(id);
+      if (success) alert("Produto removido com sucesso.");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingProduct(null);
+    setFormData({ nome: '', categoria: '' });
+    setIsFormVisible(false);
+  };
+
+  const handleSaveProduct = async () => {
+    if (!formData.nome || !formData.categoria) {
+      alert("Preencha o nome e a categoria do produto.");
+      return;
+    }
+
+    if (editingProduct) {
+      const success = await updateProduct(editingProduct.id, formData);
+      if (success) {
+        alert("Produto atualizado!");
+        handleCancelEdit();
+      }
+    } else {
+      const success = await createProduct(formData);
+      if (success) {
+        alert("Produto criado!");
+        handleCancelEdit();
+      }
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-8">
       <div className="flex items-center justify-between">
@@ -25,10 +71,14 @@ export function AdminMenu() {
           <Settings className="w-8 h-8 text-orange-600" />
           Gestão do Cardápio
         </h1>
+        <Button onClick={() => navigate('/cozinha')} className="gap-2 bg-gray-800 hover:bg-gray-900 text-white">
+          <ChefHat className="w-5 h-5" />
+          Ir para a Cozinha
+        </Button>
       </div>
 
       <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-        <h2 className="text-xl font-semibold mb-4 text-gray-800">Valores Padrão (Quentinhas)</h2>
+        <h2 className="text-xl font-semibold mb-4 text-gray-800">Valores  Quentinhas</h2>
         <div className="flex items-end gap-4">
           <div className="w-1/3">
             <Input 
@@ -55,8 +105,58 @@ export function AdminMenu() {
         </div>
       </section>
 
+      <section className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-gray-800">Itens do Cardápio</h2>
+        {!isFormVisible && (
+          <Button onClick={() => setIsFormVisible(true)} className="gap-2 bg-green-600 hover:bg-green-700">
+            <Plus className="w-4 h-4" />
+            Adicionar Produto
+          </Button>
+        )}
+      </section>
+
+      {isFormVisible && (
+        <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <h2 className="text-lg font-semibold mb-4 text-gray-800">
+            {editingProduct ? 'Editar Produto' : 'Novo Produto'}
+          </h2>
+          <div className="flex items-end gap-4">
+            <div className="w-2/5">
+              <Input 
+                label="Nome do Produto"
+                type="text"
+                value={formData.nome}
+                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                placeholder="Ex: Frango Frito"
+              />
+            </div>
+            <div className="w-2/5">
+              <Input 
+                label="Categoria"
+                type="text"
+                value={formData.categoria}
+                onChange={(e) => setFormData({ ...formData, categoria: e.target.value })}
+                placeholder="Ex: Carne"
+              />
+            </div>
+            <div className="flex gap-2 w-1/5">
+              <Button onClick={handleSaveProduct} className="flex-1 gap-2">
+                <Save className="w-4 h-4" />
+                Salvar
+              </Button>
+              <button 
+                onClick={handleCancelEdit} 
+                className="px-4 py-2 text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                title="Cancelar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section>
-        <h2 className="text-xl font-semibold mb-4 text-gray-800">Itens do Cardápio</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {products.map(product => (
             <ProductCard 
@@ -64,6 +164,8 @@ export function AdminMenu() {
               product={product}
               isAdmin={true}
               onToggleActive={toggleProductActive}
+              onEdit={handleEditClick}
+              onDelete={handleDeleteClick}
             />
           ))}
         </div>

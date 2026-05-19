@@ -35,7 +35,11 @@ export function Checkout() {
       const order = await placeOrder(formData);
       navigate('/sucesso', { state: { orderId: order.numeroPedido || order.id } });
     } catch (e) {
-      alert("Erro ao enviar pedido.");
+      if (e.message === "ESTOQUE_ESGOTADO") {
+        alert("Ops! Alguns produtos do seu pedido acabaram de esgotar e foram removidos do seu carrinho. Verifique seu carrinho e tente novamente.");
+      } else {
+        alert("Erro ao enviar pedido.");
+      }
       setStatus('idle');
     }
   };
