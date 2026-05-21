@@ -1,6 +1,8 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
-import { ChefHat, Clock, MapPin, CheckCircle, Send } from 'lucide-react';
+import { Button } from '../components/Button';
+import { ChefHat, Clock, MapPin, CheckCircle, Send, Settings, BarChart3 } from 'lucide-react';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -24,19 +26,32 @@ class ErrorBoundary extends React.Component {
 }
 
 export function KitchenPanel() {
+  const navigate = useNavigate();
   const { kitchenOrders, updateOrderStatus } = useOrder();
 
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-900 p-6">
         <div className="max-w-7xl mx-auto space-y-8">
-          <header className="flex items-center gap-4 text-white pb-6 border-b border-gray-700">
-          <ChefHat className="w-10 h-10 text-orange-500" />
-          <div>
-            <h1 className="text-3xl font-bold">Painel da Cozinha (Contingência)</h1>
-            <p className="text-gray-400">Acompanhamento de pedidos em tempo real</p>
-          </div>
-        </header>
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-700">
+            <div className="flex items-center gap-4 text-white">
+              <ChefHat className="w-10 h-10 text-orange-500" />
+              <div>
+                <h1 className="text-3xl font-bold">Painel da Cozinha (Contingência)</h1>
+                <p className="text-gray-400">Acompanhamento de pedidos em tempo real</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button variant="custom" onClick={() => navigate('/admin')} className="gap-2 bg-purple-600 hover:bg-purple-700 text-white border-0">
+                <Settings className="w-5 h-5" />
+                Admin
+              </Button>
+              <Button variant="custom" onClick={() => navigate('/historico')} className="gap-2 bg-green-600 hover:bg-green-700 text-white border-0">
+                <BarChart3 className="w-5 h-5" />
+                Relatórios
+              </Button>
+            </div>
+          </header>
 
         {kitchenOrders.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-[50vh] text-gray-500 space-y-4">

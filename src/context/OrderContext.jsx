@@ -189,10 +189,12 @@ export function OrderProvider({ children }) {
     const orderData = {
       nomeCliente: customerData.nome,
       enderecoEntrega: customerData.endereco,
+      telefoneContato: customerData.telefone,
       observacao: customerData.observacao,
       tamanhoQuentinha: selectedSize,
       total: getCartTotal(),
       status: "RECEBIDO",
+      formaPagamento: customerData.pagamento,
       itens: cart.map(item => ({ produto: { id: item.id } }))
     };
 
@@ -219,6 +221,39 @@ export function OrderProvider({ children }) {
     setSelectedSize('P');
   };
 
+  const fetchOrderHistory = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/pedidos/historico`);
+      if (res.ok) {
+        return await res.json();
+      }
+      return [];
+    } catch (e) {
+      console.error("Erro ao buscar historico", e);
+      return [];
+    }
+  };
+
+  const clearAllHistory = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/pedidos/historico/todos`, { method: 'DELETE' });
+      return res.ok;
+    } catch (e) {
+      console.error("Erro ao limpar todo histórico", e);
+      return false;
+    }
+  };
+
+  const clearRecentHistory = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/pedidos/historico/recentes`, { method: 'DELETE' });
+      return res.ok;
+    } catch (e) {
+      console.error("Erro ao limpar histórico recente", e);
+      return false;
+    }
+  };
+
   return (
     <OrderContext.Provider value={{
       products,
@@ -238,7 +273,10 @@ export function OrderProvider({ children }) {
       getCartTotal,
       placeOrder,
       updateOrderStatus,
-      clearCart
+      clearCart,
+      fetchOrderHistory,
+      clearAllHistory,
+      clearRecentHistory
     }}>
       {children}
     </OrderContext.Provider>

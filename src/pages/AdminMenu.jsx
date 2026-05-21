@@ -4,7 +4,7 @@ import { useOrder } from '../context/OrderContext';
 import { ProductCard } from '../components/ProductCard';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
-import { Settings, Save, Plus, X, ChefHat } from 'lucide-react';
+import { Settings, Save, Plus, X, ChefHat, BarChart3 } from 'lucide-react';
 
 export function AdminMenu() {
   const navigate = useNavigate();
@@ -71,10 +71,16 @@ export function AdminMenu() {
           <Settings className="w-8 h-8 text-orange-600" />
           Gestão do Cardápio
         </h1>
-        <Button onClick={() => navigate('/cozinha')} className="gap-2 bg-gray-800 hover:bg-gray-900 text-white">
-          <ChefHat className="w-5 h-5" />
-          Ir para a Cozinha
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button variant="custom" onClick={() => navigate('/historico')} className="gap-2 bg-green-600 hover:bg-green-700 text-white">
+            <BarChart3 className="w-5 h-5" />
+            Relatórios
+          </Button>
+          <Button variant="custom" onClick={() => navigate('/cozinha')} className="gap-2 bg-gray-800 hover:bg-gray-900 text-white">
+            <ChefHat className="w-5 h-5" />
+            Cozinha
+          </Button>
+        </div>
       </div>
 
       <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">

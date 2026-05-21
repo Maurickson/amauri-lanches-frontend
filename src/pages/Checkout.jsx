@@ -11,6 +11,7 @@ export function Checkout() {
   
   const [formData, setFormData] = useState({
     nome: '',
+    telefone: '',
     endereco: '',
     observacao: '',
     pagamento: 'PIX'
@@ -95,6 +96,14 @@ export function Checkout() {
               placeholder="Ex: João da Silva"
             />
             <Input 
+              label="Telefone para Contato" 
+              name="telefone"
+              required 
+              value={formData.telefone}
+              onChange={handleChange}
+              placeholder="Ex: (83) 99999-9999"
+            />
+            <Input 
               label="Endereço de Entrega" 
               name="endereco"
               required 
@@ -114,7 +123,7 @@ export function Checkout() {
           <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-semibold">Forma de Pagamento</h2>
             <div className="space-y-2">
-              {['PIX', 'DINHEIRO', 'PRAZO'].map(forma => (
+              {['PIX', 'CARTÃO', 'DINHEIRO', 'PRAZO'].map(forma => (
                 <label key={forma} className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${formData.pagamento === forma ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                   <input 
                     type="radio" 
