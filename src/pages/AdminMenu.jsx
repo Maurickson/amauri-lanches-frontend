@@ -1,19 +1,34 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
+import { useAuth } from '../context/AuthContext';
 import { ProductCard } from '../components/ProductCard';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
-import { Settings, Save, Plus, X, ChefHat, BarChart3 } from 'lucide-react';
+import { Settings, Save, Plus, X, ChefHat, BarChart3, LogOut, Copy, Check } from 'lucide-react';
 
 export function AdminMenu() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const { products, toggleProductActive, prices, updatePrices, createProduct, updateProduct, deleteProduct } = useOrder();
   const [localPrices, setLocalPrices] = React.useState(prices);
   
   const [editingProduct, setEditingProduct] = React.useState(null);
   const [formData, setFormData] = React.useState({ nome: '', categoria: '' });
   const [isFormVisible, setIsFormVisible] = React.useState(false);
+  const [linkCopied, setLinkCopied] = React.useState(false);
+
+  const handleCopyLink = async () => {
+    try {
+      const menuLink = `${window.location.origin}/menu`;
+      await navigator.clipboard.writeText(menuLink);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch (err) {
+      console.error('Falha ao copiar link:', err);
+      alert('Não foi possível copiar o link.');
+    }
+  };
 
   const handlePriceChange = (size, value) => {
     setLocalPrices({ ...localPrices, [size]: value });
@@ -72,13 +87,26 @@ export function AdminMenu() {
           Gestão do Cardápio
         </h1>
         <div className="flex items-center gap-3">
-          <Button variant="custom" onClick={() => navigate('/historico')} className="gap-2 bg-green-600 hover:bg-green-700 text-white">
+          <Button 
+            variant="custom" 
+            onClick={handleCopyLink} 
+            className={`gap-2 whitespace-nowrap text-white border-0 transition-colors ${linkCopied ? 'bg-green-500 hover:bg-green-600' : 'bg-blue-600 hover:bg-blue-700'}`}
+          >
+            {linkCopied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+            {linkCopied ? 'Copiado!' : 'Copiar Link'}
+          </Button>
+
+          <Button variant="custom" onClick={() => navigate('/historico')} className="gap-2 bg-green-600 hover:bg-green-700 text-white ml-2">
             <BarChart3 className="w-5 h-5" />
             Relatórios
           </Button>
           <Button variant="custom" onClick={() => navigate('/cozinha')} className="gap-2 bg-gray-800 hover:bg-gray-900 text-white">
             <ChefHat className="w-5 h-5" />
             Cozinha
+          </Button>
+          <Button variant="custom" onClick={logout} className="gap-2 bg-red-600 hover:bg-red-700 text-white border-0 ml-4">
+            <LogOut className="w-5 h-5" />
+            Sair
           </Button>
         </div>
       </div>
@@ -104,10 +132,12 @@ export function AdminMenu() {
               onChange={(e) => handlePriceChange('G', e.target.value)}
             />
           </div>
-          <Button onClick={handleSavePrices} className="gap-2">
-            <Save className="w-4 h-4" />
-            Salvar Preços
-          </Button>
+          <div className="w-1/3">
+            <Button onClick={handleSavePrices} className="w-full gap-2 h-[42px]">
+              <Save className="w-4 h-4" />
+              Salvar Preços
+            </Button>
+          </div>
         </div>
       </section>
 

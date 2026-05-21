@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/Button';
 import {
   BarChart3,
@@ -17,11 +18,13 @@ import {
   ArchiveX,
   Smartphone,
   Settings,
-  ChefHat
+  ChefHat,
+  LogOut
 } from 'lucide-react';
 
 export function HistoryDashboard() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const { fetchOrderHistory, clearAllHistory, clearRecentHistory } = useOrder();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -212,6 +215,10 @@ export function HistoryDashboard() {
             <Button variant="custom" onClick={() => navigate('/cozinha')} className="gap-2 bg-gray-800 hover:bg-gray-900 text-white">
               <ChefHat className="w-5 h-5" />
               Cozinha
+            </Button>
+            <Button variant="custom" onClick={logout} className="gap-2 bg-red-600 hover:bg-red-700 text-white border-0 ml-4">
+              <LogOut className="w-5 h-5" />
+              Sair
             </Button>
           </div>
         </header>

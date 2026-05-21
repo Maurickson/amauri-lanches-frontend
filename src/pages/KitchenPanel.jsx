@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/Button';
-import { ChefHat, Clock, MapPin, CheckCircle, Send, Settings, BarChart3 } from 'lucide-react';
+import { ChefHat, Clock, MapPin, CheckCircle, Send, Settings, BarChart3, LogOut } from 'lucide-react';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -27,6 +28,7 @@ class ErrorBoundary extends React.Component {
 
 export function KitchenPanel() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const { kitchenOrders, updateOrderStatus } = useOrder();
 
   return (
@@ -49,6 +51,10 @@ export function KitchenPanel() {
               <Button variant="custom" onClick={() => navigate('/historico')} className="gap-2 bg-green-600 hover:bg-green-700 text-white border-0">
                 <BarChart3 className="w-5 h-5" />
                 Relatórios
+              </Button>
+              <Button variant="custom" onClick={logout} className="gap-2 bg-red-600 hover:bg-red-700 text-white border-0 ml-4">
+                <LogOut className="w-5 h-5" />
+                Sair
               </Button>
             </div>
           </header>

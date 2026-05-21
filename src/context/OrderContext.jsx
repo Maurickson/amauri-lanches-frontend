@@ -1,8 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import api from '../services/api';
 
 export const OrderContext = createContext();
-
-const API_BASE = 'http://localhost:8080/api';
 
 export function OrderProvider({ children }) {
   const [products, setProducts] = useState([]);
@@ -25,25 +24,22 @@ export function OrderProvider({ children }) {
   // --- BUSCAS INICIAIS DA API ---
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/produtos`);
-      const data = await res.json();
-      setProducts(data);
+      const res = await api.get('/produtos');
+      setProducts(res.data);
     } catch (e) { console.error("Erro ao buscar produtos", e); }
   }, []);
 
   const fetchPrices = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/configuracoes/precos`);
-      const data = await res.json();
-      if(data.P && data.G) setPrices({ P: data.P, G: data.G });
+      const res = await api.get('/configuracoes/precos');
+      if(res.data.P && res.data.G) setPrices({ P: res.data.P, G: res.data.G });
     } catch (e) { console.error("Erro ao buscar preços", e); }
   }, []);
 
   const fetchOrders = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/pedidos`);
-      const data = await res.json();
-      setKitchenOrders(data);
+      const res = await api.get('/pedidos');
+      setKitchenOrders(res.data);
     } catch (e) { console.error("Erro ao buscar pedidos da cozinha", e); }
   }, []);
 
@@ -63,22 +59,16 @@ export function OrderProvider({ children }) {
 
   const updateOrderStatus = async (id, newStatus) => {
     try {
-      const res = await fetch(`${API_BASE}/pedidos/${id}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-      if (res.ok) {
-        // Atualiza a lista local na hora para feedback imediato na tela (Optimistic Update)
-        if (newStatus === "FINALIZADO" || newStatus === "ENTREGUE") {
-          setKitchenOrders(prev => prev.filter(order => order.id !== id.toString() && order.id !== id));
-        } else {
-          setKitchenOrders(prev => prev.map(order => 
-            (order.id === id.toString() || order.id === id) ? { ...order, status: newStatus } : order
-          ));
-        }
-        return true;
+      await api.put(`/pedidos/${id}/status`, { status: newStatus });
+      // Atualiza a lista local na hora para feedback imediato na tela (Optimistic Update)
+      if (newStatus === "FINALIZADO" || newStatus === "ENTREGUE") {
+        setKitchenOrders(prev => prev.filter(order => order.id !== id.toString() && order.id !== id));
+      } else {
+        setKitchenOrders(prev => prev.map(order => 
+          (order.id === id.toString() || order.id === id) ? { ...order, status: newStatus } : order
+        ));
       }
+      return true;
     } catch (e) {
       console.error("Erro ao atualizar status do pedido", e);
       return false;
@@ -88,62 +78,39 @@ export function OrderProvider({ children }) {
   // --- ADMIN ACTIONS ---
   const toggleProductActive = async (id) => {
     try {
-      const res = await fetch(`${API_BASE}/produtos/${id}/ativo`, { method: 'PUT' });
-      if (res.ok) {
-        const updatedProduct = await res.json();
-        setProducts(products.map(p => p.id === id ? updatedProduct : p));
-      }
+      const res = await api.put(`/produtos/${id}/ativo`);
+      setProducts(products.map(p => p.id === id ? res.data : p));
     } catch (e) { console.error("Erro ao alternar status do produto", e); }
   };
 
   const updatePrices = async (newPrices) => {
     try {
-      await fetch(`${API_BASE}/configuracoes/precos`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newPrices)
-      });
+      await api.put('/configuracoes/precos', newPrices);
       setPrices({ P: parseFloat(newPrices.P), G: parseFloat(newPrices.G) });
     } catch (e) { console.error("Erro ao salvar preços", e); }
   };
 
   const createProduct = async (produto) => {
     try {
-      const res = await fetch(`${API_BASE}/produtos`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(produto)
-      });
-      if (res.ok) {
-        const newProduct = await res.json();
-        setProducts([...products, newProduct]);
-        return true;
-      }
+      const res = await api.post('/produtos', produto);
+      setProducts([...products, res.data]);
+      return true;
     } catch (e) { console.error("Erro ao criar produto", e); return false; }
   };
 
   const updateProduct = async (id, produto) => {
     try {
-      const res = await fetch(`${API_BASE}/produtos/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(produto)
-      });
-      if (res.ok) {
-        const updatedProduct = await res.json();
-        setProducts(products.map(p => p.id === id ? updatedProduct : p));
-        return true;
-      }
+      const res = await api.put(`/produtos/${id}`, produto);
+      setProducts(products.map(p => p.id === id ? res.data : p));
+      return true;
     } catch (e) { console.error("Erro ao atualizar produto", e); return false; }
   };
 
   const deleteProduct = async (id) => {
     try {
-      const res = await fetch(`${API_BASE}/produtos/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setProducts(products.filter(p => p.id !== id));
-        return true;
-      }
+      await api.delete(`/produtos/${id}`);
+      setProducts(products.filter(p => p.id !== id));
+      return true;
     } catch (e) { console.error("Erro ao deletar produto", e); return false; }
   };
 
@@ -199,17 +166,12 @@ export function OrderProvider({ children }) {
     };
 
     try {
-      const res = await fetch(`${API_BASE}/pedidos`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderData)
-      });
-      const savedOrder = await res.json();
+      const res = await api.post('/pedidos', orderData);
       
       // Atualiza a cozinha manualmente logo após criar
       fetchOrders();
       
-      return savedOrder;
+      return res.data;
     } catch (e) {
       console.error("Erro ao criar pedido", e);
       throw e;
@@ -223,11 +185,8 @@ export function OrderProvider({ children }) {
 
   const fetchOrderHistory = async () => {
     try {
-      const res = await fetch(`${API_BASE}/pedidos/historico`);
-      if (res.ok) {
-        return await res.json();
-      }
-      return [];
+      const res = await api.get('/pedidos/historico');
+      return res.data;
     } catch (e) {
       console.error("Erro ao buscar historico", e);
       return [];
@@ -236,8 +195,8 @@ export function OrderProvider({ children }) {
 
   const clearAllHistory = async () => {
     try {
-      const res = await fetch(`${API_BASE}/pedidos/historico/todos`, { method: 'DELETE' });
-      return res.ok;
+      await api.delete('/pedidos/historico/todos');
+      return true;
     } catch (e) {
       console.error("Erro ao limpar todo histórico", e);
       return false;
@@ -246,8 +205,8 @@ export function OrderProvider({ children }) {
 
   const clearRecentHistory = async () => {
     try {
-      const res = await fetch(`${API_BASE}/pedidos/historico/recentes`, { method: 'DELETE' });
-      return res.ok;
+      await api.delete('/pedidos/historico/recentes');
+      return true;
     } catch (e) {
       console.error("Erro ao limpar histórico recente", e);
       return false;
